@@ -1,0 +1,449 @@
+{
+  "name": "Poryecto taller version 2",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:solicitud"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cb13420a-e1da-44fc-9d36-3cf553526c4b",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Erm7aeW8dHDx5bwG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Este código toma el primer adjunto (ej. attachment_0)\n// y lo renombra a \"data\" para que los demás nodos lo reconozcan.\n\nreturn $input.all().map(inputItem => {\n  const inputBinary = inputItem.binary || {};\n  const inputKeys = Object.keys(inputBinary);\n  if (inputKeys.length === 0) {\n    throw new Error(\"No se encontró ningún archivo adjunto en el binario para este item\");\n  }\n  const firstKey = inputKeys[0];\n  inputItem.binary = { data: inputBinary[firstKey] };\n  return inputItem;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "1a7733e7-15f8-4a69-8bc6-d8cfc7e2d02e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "50aee83f-c158-4ec4-96c0-a5eedb61e860",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Analiza cuidadosamente el siguiente texto de un documento oficial:\n\n{{ $json.text }}\n\nDevuelve EXCLUSIVAMENTE un JSON válido con strings: \n\"Año\", \"Semestre\", \"Tipo de documento\", \"Carpeta maestra\", \"Nombre del Estudiante\", \"ID del Estudiante\".\n\nInstrucciones:\n1) \"Año\": año del documento (p. ej., \"2024\"). Si no se encuentra, \"Desconocido\".\n2) \"Semestre\": \"10\" si el mes identificado está entre abril–agosto; \"20\" si está entre septiembre–diciembre. \n   - Si aparece un patrón como \"2024-10\" o \"2024-20\", úsalo. \n   - Si no se puede deducir, \"Desconocido\".\n3) \"Tipo de documento\": elige EXACTAMENTE una categoría de esta lista (una sola):\n   - Solicitudes de Anulación de Curso\n   - Listas de Posibles Egresados\n   - Solicitudes de Inscripción de Proyecto de Tesis\n   - Solicitudes de Rectificación de Nota\n   - Informes de Monitoreo del Plan de Desarrollo Académico Docente\n   - Propuestas de Contrato del Comité Académico\n   - Informes Semestrales del Plan de Trabajo de Tutoría y Asesorías Académicas\n   - Solicitudes de Considerar Egresado a Estudiante\n   - Remitos de Documentos de Título/Grado\n   - Justificaciones de Renovación de Plataforma Bibliográfica\n   - Planes de Transición de Malla Curricular\n   - Solicitudes de Designación de Jurado de Proyecto de Tesis\n   - Solicitudes de Ampliación de Plazo para Culminación de Tesis\n   - Informes de Evaluación del Perfil de Egresado\n   - Listas de Estudiantes con Discapacidad\n   - Programas y Cursos de Capacitación Continua\n   - Pagos de Dieta de Tesis de Docentes\n   - Listas de Participación de Estudiantes en Actividades Extracurriculares\n   - Propuestas de Fecha de Sustentación\n   - Informes de Capacitación Docente Especializada\n   - Oficios Múltiples\n   - Solicitudes y Oficios Administrativos\n   - Proyectos y Documentos de Gestión\n4) \"Carpeta maestra\": mapea el “Tipo de documento” a UNA de estas 6 carpetas:\n   - Tesis y Sustentaciones\n   - Egresos y Titulación\n   - Gestión Académica y Curricular\n   - Informes y Reportes\n   - Listas y Padrones\n   - Trámites Administrativos y Oficios Varios\n   Reglas de mapeo:\n   - Tesis y Sustentaciones ⇢ (Inscripción de Proyecto de Tesis; Designación de Jurado; Propuestas de Fecha de Sustentación; Ampliación de Plazo de Tesis; Pagos de Dieta de Tesis)\n   - Egresos y Titulación ⇢ (Considerar Egresado; Remitos de Título/Grado; Listas de Posibles Egresados; Autenticidad de Certificado)\n   - Gestión Académica y Curricular ⇢ (Anulación de Curso; Planes de Transición de Malla Curricular; Evaluación del Perfil de Egresado; Proyectos y Documentos de Gestión)\n   - Informes y Reportes ⇢ (Monitoreo del Plan Docente; Informes Semestrales de Tutoría/Asesorías; Capacitación Docente Especializada; Justificación de Renovación de Plataforma; Programas y Cursos)\n   - Listas y Padrones ⇢ (Listas de Discapacidad; Listas de Participación Extracurricular; Remitos de Excel/Información Étnica de titulados/títulos)\n   - Trámites Administrativos y Oficios Varios ⇢ (Oficios Múltiples; Solicitudes/Oficios Administrativos; Autorizaciones de viaje; Comisiones; Mantenimiento; Semilleros; URGENTE/REMITO genérico)\n5) \"Nombre del Estudiante\": si aparece, devuélvelo tal como figura (mayúsculas, tildes). Si no, \"Desconocido\".\n6) \"ID del Estudiante\": si hay un número de 9 dígitos (puede empezar en ceros), devuélvelo como string (p. ej., \"000123456\"); si no, \"Desconocido\".\n\nReglas:\n- Reconoce meses en español; usa el más relevante para el semestre.\n- NO inventes datos. Si algo no está, usa \"Desconocido\".\n- Devuelve SOLO el JSON, sin comentarios ni texto adicional.\n\nEjemplo de salida:\n{\n  \"Año\": \"2024\",\n  \"Semestre\": \"20\",\n  \"Tipo de documento\": \"Solicitudes de Considerar Egresado a Estudiante\",\n  \"Carpeta maestra\": \"Egresos y Titulación\",\n  \"Nombre del Estudiante\": \"HUIMAN CARO, CLAUDIA ROCIO\",\n  \"ID del Estudiante\": \"000111508\"\n}\n"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "8de93b76-ae90-4014-bb7e-b9e4d100a21f",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ==== Function ====\n// Misma lógica, pero aplicada a todos los items\n\nfunction deburr(s){return String(s||\"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g,\"\");}\nfunction sanitizeFolder(name){return String(name||\"Otros\").replace(/[\\/\\\\:*?\"<>|]+/g,\"-\").replace(/\\s{2,}/g,\" \").trim();}\nfunction normalizeYear(v){if(typeof v===\"number\")return v;const m=String(v||\"\").match(/\\d{4}/);return m?parseInt(m[0],10):new Date().getFullYear();}\nfunction normalizeSemester(v){const s=deburr(String(v||\"\")).toLowerCase().replace(/\\s+/g,\"\");if(s===\"10\"||s===\"s10\"||s.includes(\"semestre10\"))return\"S10\";if(s===\"20\"||s===\"s20\"||s.includes(\"semestre20\"))return\"S20\";const m=s.match(/(\\d{2})/);return m&&(m[1]===\"10\"||m[1]===\"20\")?`S${m[1]}`:\"S10\";}\n\nreturn items.map(item => {\n  let raw = item.json?.content?.parts?.[0]?.text;\n  if(!raw) throw new Error(\"No se encontró content.parts[0].text\");\n\n  const fence = raw.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n  if(fence?.[1]) raw = fence[1].trim();\n  raw = raw.replace(/[“”]/g,'\"').replace(/[‘’]/g,\"'\").replace(/^\\uFEFF/,\"\").trim();\n\n  let obj=null, lastError=null;\n  try{ obj = JSON.parse(raw);}catch(e){ lastError=e; }\n  if(!obj && /\\\\n|\\\\\\\"/.test(raw)){\n    try{\n      const unescaped = raw.replace(/\\\\n/g,\"\\n\").replace(/\\\\\"/g,'\"').replace(/\\\\t/g,\"\\t\").replace(/\\\\\\\\/g,\"\\\\\");\n      obj = JSON.parse(unescaped);\n    }catch(e){ lastError=e; }\n  }\n  if(!obj){\n    try{\n      const fixed = raw.replace(/(\\s|^)([A-Za-zÁÉÍÓÚáéíóúñÑ ]+)\\s*:/g,(m,sp,key)=>`${sp}\"${key.trim()}\":`);\n      obj = JSON.parse(fixed);\n    }catch(e){ lastError=e; }\n  }\n  if(!obj) throw new Error(\"No pude parsear el JSON de Gemini: \" + String(lastError));\n\n  let yearVal = obj[\"Año\"] ?? obj[\"year\"] ?? obj[\"anio\"] ?? obj[\"ano\"];\n  let semVal  = obj[\"Semestre\"] ?? obj[\"semestre\"];\n  let tipoVal = obj[\"Tipo de documento\"] ?? obj[\"tipo\"] ?? obj[\"tipoDocumento\"];\n\n  const year = normalizeYear(yearVal);\n  const semester = normalizeSemester(semVal);\n  const tipo = sanitizeFolder(tipoVal);\n\n  const bin = item.binary || {};\n  const firstKey = Object.keys(bin)[0];\n  const originalName = (bin.data?.fileName) || (firstKey && bin[firstKey]?.fileName) || \"documento.pdf\";\n  const finalFileName = `${year}-${semester}-${tipo} - ${originalName}`;\n\n  item.json._vars = { year, semester, tipo };\n  item.json._routing = {\n    yearFolder: String(year),\n    semFolder: semester,\n    typeFolder: tipo,\n    finalFileName\n  };\n  item.json._geminiParsed = obj;\n\n  return item;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        0
+      ],
+      "id": "ea360b4f-fce1-4a75-b276-a23cd35df775",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "93461fa9-40e4-429c-b0b2-fced3cc8699e",
+              "name": "rootId",
+              "value": "https://drive.google.com/drive/folders/1irjzM91jyzpX4BqnTQ7DIikhmZKrU44e",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "4d5b4d60-0ab6-4d3c-844e-2ea370f52615",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('Code in JavaScript1').item.json._routing.yearFolder }}",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.rootId }}",
+            "mode": "url"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1392,
+        0
+      ],
+      "id": "cc6e7072-56a7-4168-beb3-357ed406e1dc",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('Code in JavaScript1').item.json._vars.semester }}",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.id }}",
+            "mode": "id"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1600,
+        0
+      ],
+      "id": "3679d102-ed7b-430b-a4b4-0018eb68473b",
+      "name": "Search files and folders1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('Code in JavaScript1').item.json._geminiParsed['Carpeta maestra'] }}\n",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.id }}",
+            "mode": "id"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1808,
+        0
+      ],
+      "id": "7fec7df6-5578-4769-af47-465bb46baf00",
+      "name": "Search files and folders2",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "={{ \n  ($json._geminiParsed['ID del Estudiante'] || 'SIN_ID') + ' - ' +\n  ($json._geminiParsed['Nombre del Estudiante'] || 'SIN_NOMBRE') + ' - ' +\n  ($json._geminiParsed['Tipo de documento'] || 'SIN_TIPO') + '.pdf'\n}}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json.folderId }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        992
+      ],
+      "id": "04a69d8e-ee2b-48f0-97c5-b03a61463982",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 🔹 Este código combina automáticamente el PDF (attachment_0 o data)\n// con los metadatos del Drive (folderId, año, semestre, etc.)\n// y genera un nombre de archivo con ID, Nombre y Tipo de documento.\n\nconst all = $input.all();\n\n// Buscar el item con binario\nconst binItem = all.find(it => Object.keys(it.binary || {}).length > 0);\nif (!binItem) throw new Error('⚠️ No se encontró binario en ninguno de los items.');\n\n// Detectar la clave del binario (data o attachment_0)\nconst binKey = Object.keys(binItem.binary || {})[0];\nconst b = binItem.binary[binKey];\nif (!b?.data) throw new Error(`El binario \"${binKey}\" no tiene contenido.`);\n\n// Buscar metadatos (el otro item del merge)\nconst metaItem = all.find(it => it.json && !Object.keys(it.binary || {}).length);\nif (!metaItem) throw new Error('⚠️ No se encontró el item con metadatos de Drive.');\n\n// Extraer información de metadatos\nconst meta = metaItem.json;\nconst folderId = meta.typeFolderId || meta.folderId || meta.id;\nif (!folderId) throw new Error('⚠️ Falta folderId (typeFolderId/folderId/id) en metadatos.');\n\n// Extraer datos desde Gemini (si existen)\nconst gem = meta._geminiParsed || {};\nconst id = gem['ID del Estudiante'] || 'SIN_ID';\nconst nombre = gem['Nombre del Estudiante'] || 'SIN_NOMBRE';\nconst tipo = gem['Tipo de documento'] || 'SIN_TIPO';\n\n// Sanitizar nombre (eliminar caracteres no válidos en Drive)\nconst safe = s => String(s).replace(/[\\\\/:*?\"<>|]/g, ' ').trim();\n\n// Crear nombre final del archivo\nconst finalFileName = `${safe(id)} - ${safe(nombre)} - ${safe(tipo)}.pdf`;\n\n// ✅ Devolver el item final listo para el Upload\nreturn [{\n  json: { folderId, finalFileName },\n  binary: { data: { ...b } }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        992
+      ],
+      "id": "5b2c8b59-836d-4a2c-bb08-d89af9adb76b",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        864,
+        992
+      ],
+      "id": "458111f4-7e57-49c6-8901-36e69395981d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1344,
+        992
+      ],
+      "id": "b2b45d89-814f-41ca-b0ec-cacb15d3a56e",
+      "name": "Merge1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders1": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "16239266-7218-42ca-94de-f52658c901f3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620e842517690ebc25e557c906f28e9d71473f958a697186ca1b88d7fa817865"
+  },
+  "id": "v0bkEe3s9BtGNiWm",
+  "tags": []
+}
