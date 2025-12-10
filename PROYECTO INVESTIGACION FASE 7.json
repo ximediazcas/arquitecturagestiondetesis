@@ -1,0 +1,319 @@
+{
+  "name": "PROYECTO INVESTIGACION FASE 7",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "registro7",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        432,
+        -32
+      ],
+      "id": "4a014212-d27d-4ad9-8292-e58be67d834e",
+      "name": "Webhook",
+      "webhookId": "7db78d83-9a8e-4ff6-ab71-7ec4aa94ef1d"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY",
+          "mode": "list",
+          "cachedResultName": "Registro de notas para validacion de proyecto",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $('Webhook').item.json.body.studentId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        -32
+      ],
+      "id": "e330cf90-d516-4253-acd9-bf63e7d79eec",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZ9Cw7Rog7DSdGp6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY",
+          "mode": "list",
+          "cachedResultName": "Registro de notas para validacion de proyecto",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $json.ID }}",
+            "ESTADO": "Validado por secretaria",
+            "CORREO": "={{ $json.CORREO }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOTA",
+              "displayName": "NOTA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "CORREO",
+              "displayName": "CORREO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ESTADO",
+              "displayName": "ESTADO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NOMBRES_-APELLIDOS",
+              "displayName": "NOMBRES_-APELLIDOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        -32
+      ],
+      "id": "bee2d33c-4cb4-4604-9220-cbcfeba6be16",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZ9Cw7Rog7DSdGp6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.CORREO }}",
+        "subject": "Validacion de Secretaria",
+        "emailType": "text",
+        "message": "De mi consideración: Reciba un saludo cordial y, mediante la presente, se remite la actualización del OFICIO N° 1620-2025-FI-UPAO y RESOLUCIÓN N° 2151-2025-FI-UPAO, de: aprobar y disponer inscripción Proyectos de Tesis de estudiantes en la asignatura ISIA-117 PROYECTO DE INVESTIGACION y NRC 11249Cordialmente",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {}
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1264,
+        -32
+      ],
+      "id": "ba3222e0-5067-4dc8-9718-0bc0f4d9a39f",
+      "name": "Send a message1",
+      "webhookId": "1568be1b-3454-4a41-954f-00074da5188f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Erm7aeW8dHDx5bwG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "file",
+        "name": "={{ $binary.file.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1kKyHQgK8yWvlPPRK5D5LU1357O3U-wHi",
+          "mode": "list",
+          "cachedResultName": "Oficios Proyectos de Tesis",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1kKyHQgK8yWvlPPRK5D5LU1357O3U-wHi"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        624,
+        -32
+      ],
+      "id": "d10ea1bb-78b0-46a7-879e-b1eb31ac6023",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Upload file').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1088,
+        -32
+      ],
+      "id": "ca76183a-faf7-4dd0-a713-0ff6b94150a3",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f2fc0350-2a00-41ad-99c9-586aa33d6ecc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620e842517690ebc25e557c906f28e9d71473f958a697186ca1b88d7fa817865"
+  },
+  "id": "OsLPPiIwNRW8Hqvn",
+  "tags": []
+}

@@ -1,0 +1,398 @@
+{
+  "name": "PROYECTO INVESTIGACION FASE 1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proyectofase1",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        16
+      ],
+      "id": "29978852-0a8c-4d02-8690-eaf6ba57c203",
+      "name": "Webhook",
+      "webhookId": "d444b915-b209-497c-9420-8b32f1b48756"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "=ANALIZA ESTRICTAMENTE el documento de tesis adjunto. Tu rol es actuar como un revisor académico CRÍTICO, aplicando una lógica de CUMPLIMIENTO OBLIGATORIO para cada punto. Si UN SOLO requisito falla, DEBES rechazar.\n\n**CRITERIOS OBLIGATORIOS (TODOS DEBEN CUMPLIRSE A CABALIDAD):**\nEstructura del Informe\nTemas Principales del Proyecto de Investigación\nI. Generalidades \n\n1. Título \n\n2. Equipo investigador \n\n3. Tipo de Investigación \n\n4. Línea de Investigación \n\n5. Unidad Académica \n\n6. Institución y localidad donde se desarrollará el proyecto \n\n7. Duración del proyecto \n\n8. Horas semanales dedicadas al proyecto \n\nII. Plan de Investigación \n\n1. Planteamiento del Estudio \n\n1.1. Descripción y delimitación del Problema \n\n1.1.1. Formulación de problema \n\n1.1.2. Problema central del estudio \n\n1.2. Objetivos de la Investigación \n\n1.3. Importancia del estudio \n\n1.4. Justificación del estudio \n\n1.5. Limitaciones del estudio \n\n2. Marco Teórico \n\n2.1. Investigaciones antecedentes relacionadas con el tema \n\n2.2. Base teórica - científica \n\n2.3. Definición de términos básicos \n\n3. Hipótesis y Variables \n\n3.1. Hipótesis \n\n3.2. Matriz de Consistencia \n\n4. Referencia Bibliográfica \n\n5. Anexos\n**INSTRUCCIÓN DE SALIDA ÚNICA:**\n\nGenera **SOLO** la siguiente estructura JSON.\n\n* Establece **`\"aprobado\": true`** si **TODOS** los siete criterios se cumplen de manera rigurosa.\n* Establece **`\"aprobado\": false`** si **FALTA ALGUNO** de los siete criterios.\n\n**FORMATO REQUERIDO:**\n```json\n{\n\"aprobado\": [true/false]\n}\nTambien agregame al json este dato {{ $binary.file.fileName}} ",
+        "inputType": "binary",
+        "binaryPropertyName": "file",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        560,
+        80
+      ],
+      "id": "c9623797-03bb-447b-9b75-9c2f00f5a0af",
+      "name": "Analyze document",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener el objeto principal del primer elemento de entrada\nconst item = items[0].json.content;\n\n// 1. Acceder al texto que contiene el JSON encapsulado\nconst rawText = item.parts[0].text;\n\n// 2. Limpiar y extraer la sub-cadena JSON\nconst startIndex = rawText.indexOf('{');\nconst endIndex = rawText.lastIndexOf('}') + 1;\n\nif (startIndex === -1 || endIndex === 0) {\n    throw new Error('No se pudo encontrar el objeto JSON en la cadena.');\n}\n\nconst jsonString = rawText.substring(startIndex, endIndex);\n\n// 3. Desencapsular (Parsear) la cadena limpia\nlet parsedJson;\ntry {\n    parsedJson = JSON.parse(jsonString);\n} catch (error) {\n    throw new Error(`Error al parsear el JSON extraído: ${error.message}. Cadena extraída: ${jsonString}`);\n}\n\n// 4. Obtener los datos binarios del elemento de entrada\n// 'items[0].binary' contiene el archivo binario si el nodo anterior lo mantuvo.\nconst binaryData = items[0].binary; \n\n// 5. Devolver el nuevo objeto para el siguiente nodo en n8n\nif (binaryData) {\n    // ESTA ES LA CLAVE: Devolver el objeto binario al mismo nivel que el JSON.\n    return [{\n        json: parsedJson,\n        binary: binaryData \n    }];\n}\n\n// 6. Si no hay binario, devolver solo el JSON.\nreturn [{\n    json: parsedJson\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        112
+      ],
+      "id": "67b56709-058f-4ccb-9d92-58f58ac8e822",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04ba579b-5f6b-48b0-aea2-1db332e235fa",
+              "leftValue": "={{ $json.aprobado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        112
+      ],
+      "id": "f6bb9320-f1ca-4f86-bfbb-6e0c1c600853",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "file",
+        "name": "={{ $binary.archivo.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1GBZkAVeAFHtI8MiB5dWQd945Z3-VETfU",
+          "mode": "list",
+          "cachedResultName": "PROYECTO DE INVESTIGACION",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1GBZkAVeAFHtI8MiB5dWQd945Z3-VETfU"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        560,
+        -112
+      ],
+      "id": "a40dadc9-a593-4519-90c4-93c8042944b4",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1504,
+        224
+      ],
+      "id": "9ccf98f8-0855-47c3-aa9f-47d5cfc76e48",
+      "name": "Delete a file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "='1A-unJQvUxWBwhSrYySPnRIjgeaxU4Rj9' in parents and name contains '{{ $json.archivo }}'",
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1280,
+        208
+      ],
+      "id": "ef0ac190-db62-4721-9afe-581ddb79c75e",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "generame un respuesta enviando un correo que el registro del avance de proyecto de investigacion fue exitoso",
+        "options": {
+          "systemMessage": "Eres un agente para comunicar la respuesta del rregistro del avance de proyecto de investigacion  utilizando la herramienta de google gmail"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        -192
+      ],
+      "id": "999816be-47ae-4266-8f86-972572fe0935",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        48
+      ],
+      "id": "d4381eb1-be29-4405-91e6-6f2041fec572",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "xdiazc4@upao.edu.pe",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        48
+      ],
+      "id": "08454c4b-86c5-40fa-a58f-04cf329119cb",
+      "name": "Send a message in Gmail",
+      "webhookId": "7070800c-0676-4e24-a800-1b0645a7e9ac",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Erm7aeW8dHDx5bwG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1616,
+        -192
+      ],
+      "id": "b64ecc47-9b4d-4935-a37d-cd1ffbe6ac00",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1712,
+        224
+      ],
+      "id": "534078eb-975d-429f-9970-4f879dee571d",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Delete a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a file": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "92b501b7-1825-4076-baa6-951b92f2a4d7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620e842517690ebc25e557c906f28e9d71473f958a697186ca1b88d7fa817865"
+  },
+  "id": "VPM6s04CPZLNraXu",
+  "tags": []
+}

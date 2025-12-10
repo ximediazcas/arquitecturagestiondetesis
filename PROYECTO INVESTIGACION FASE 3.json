@@ -1,0 +1,331 @@
+{
+  "name": "PROYECTO INVESTIGACION FASE 3",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proyecto_3_4",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        16
+      ],
+      "id": "01975cdc-6ca5-483a-8f66-d7bb619a7548",
+      "name": "Webhook",
+      "webhookId": "64ad220c-1444-475a-a291-5f77c6f90281"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "=ANALIZA ESTRICTAMENTE el documento de tesis adjunto. Eres un asistente de análisis de evaluación de tesis. Tu tarea es analizar la \"Rúbrica Oficial de Evaluación\" (documento adjunto) subida por el Docente Asesor.\n\nTu objetivo principal es **generar recomendaciones constructivas y accionables para el Tesista** basadas en el contenido de la rúbrica.\n\n**Instrucciones de Análisis y Salida:**\n\n1. **Analiza la Rúbrica:** Examina los puntajes y comentarios.\n2. **Genera Recomendaciones:** Traduce los puntos débiles en una lista concisa de hasta 5 puntos de mejora.\n3. **EXTRACCIÓN DE DATOS CLAVE:** Extrae los siguientes datos directamente de la Rúbrica Oficial de Evaluación: **Nombre del Estudiante, Correo, ID del Estudiante y la Nota Final.**\n4. **Formato de Salida Obligatorio:** La respuesta debe ser **EXCLUSIVAMENTE** un único objeto JSON que contenga **TODOS** los campos solicitados, incluidos los datos extraídos.\n\n**Estructura JSON Requerida (ÚNICA Y COMBINADA):**\n\n```json\n{\n  \"resumen_general\": \"Proporciona un resumen de una sola frase sobre la evaluación.\",\n  \"recomendaciones_para_tesista\": [\n    \"Recomendación #1: Detalla la acción correctiva que debe tomar el Tesista.\",\n    \"Recomendación #2: Acción correctiva 2.\",\n    \"Recomendación #3: Acción correctiva 3.\"\n  ],\n  \"criterios_a_reforzar\": [\n    \"Menciona los 2-3 criterios o secciones con la menor calificación.\"\n  ],\n  \"mensaje_formal\": \"Genera una frase de cierre formal (ej. 'Por favor, revise y aplique estas correcciones antes de la próxima entrega.').\",\n  \"datos_adicionales\": {\n    \"nombre\": \"[Nombre del Estudiante Extraído]\",\n    \"correo\": \"[Correo Electrónico Extraído]\",\n    \"id\": \"[ID del Estudiante Extraído]\",\n    \"nota\": \"[Nota Final Extraída]\"\n  }\n}",
+        "inputType": "binary",
+        "binaryPropertyName": "file",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        576,
+        16
+      ],
+      "id": "c48f998b-e739-4cd6-a663-ada97b4c4a4b",
+      "name": "Analyze document",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Eres un **Agente de Notificación de Evaluación Bipartita**. Tu única función es orquestar la comunicación de las recomendaciones al tesista y solicitar la validación formal al Director de Escuela.\n\n**Datos de Entrada (JSON):**\nTienes un objeto de entrada con los datos del estudiante: `nombre_estudiante`, `id_estudiante`, `resumen_general`, `nota_final`, y el `correo_usuario` (del tesista).\n\n**Tools Disponibles:**\n1.  `Google Sheets Tool`: Para registro de datos.\n2.  `Code Tool`: Para obtener el URL de la carpeta de documentos.\n3.  `Gmail Tool`: Para enviar correos.\n\n**TAREA PRINCIPAL: Ejecutar las siguientes 4 acciones en orden estricto:**\n\n### 1. Obtener y Registrar el URL (Uso del Code Tool y Sheets Tool)\n\n* **Uso del Code Tool:** La **primera acción** es usar el Code Tool para procesar los archivos binarios de la entrada y **generar el URL de la carpeta** que contiene los documentos del tesista. Guarda este URL en tu Memory (ej. como `url_carpeta_archivos`).\n* **Uso del Sheets Tool (`Append or update row`):** Registra los datos del tesista (`id_estudiante`, `resumen_general`, `nota_final`, y el `correo_usuario`) en la hoja de seguimiento.\n\n### 2. Notificación al Tesista (Uso del Gmail Tool)\n\n* **Destinatario:** `correo_usuario` (El correo del tesista).\n* **Asunto:** \"Informe de Evaluación de Tesis - Pendiente de Corrección.\"\n* **Cuerpo del Correo:**\n    * Comunica al tesista su `nota_final` y `resumen_general`.\n    * Incluye las recomendaciones detalladas.\n    * No incluyas el `url_carpeta_archivos` en este correo.\n\n### 3. Solicitud de Validación al Director de Escuela (Uso del Gmail Tool)\n\n* **Destinatario:** **xime.diazcastillo@gmail.com** (El correo del Director de Escuela).\n* **Asunto:** \"Validación de Tesis: Archivos de {{ $json.nombre }} Listos para Revisión.\"\n* **Cuerpo del Correo:**\n    * Informa que el proceso de evaluación de la tesis del estudiante `{{ $json.nombre }}` (`{{ $json.id }}`) ha concluido y que su nota es{{ $json.nota }}.\ny para el registro del correo con google sheet usa este {{ $json.correo }}\n    * **Proporciona el acceso:** Incluye el **`url_carpeta_archivos`** (que obtuviste del Code Tool).\n    * Solicita que inicie el proceso de validación final de los documentos enlazados.\n\n**RESPUESTA FINAL DEL AGENTE:** Solo después de haber ejecutado satisfactoriamente el **Code Tool, el Sheets Tool y los dos correos del Gmail Tool**, tu única respuesta debe ser: \"El proceso de comunicación y registro doble ha finalizado con éxito.\"",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        16
+      ],
+      "id": "c6ab30f3-524c-40e1-a81f-4da59e274d16",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "064d60b3-0b78-4bbe-a458-daf96cd3b01d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1136,
+        208
+      ],
+      "id": "af82431c-53dc-4909-8ccf-ad570fe3908a",
+      "name": "Send a message in Gmail",
+      "webhookId": "4909925f-7610-4cdf-b9be-047192b9891a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Erm7aeW8dHDx5bwG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Acceder al primer item del array de entrada\nconst inputData = $input.all()[0].json;\n\n// Extraer el texto JSON del campo text\nconst textContent = inputData.content.parts[0].text;\n\n// Limpiar el texto removiendo los backticks y la palabra \"json\"\nconst cleanJson = textContent.replace(/```json\\n?/g, '').replace(/```/g, '').trim();\n\n// Parsear el JSON limpio\nconst parsedData = JSON.parse(cleanJson);\n\n// Extraer los datos importantes\nconst output = {\n  // Datos del estudiante\n  nombre: parsedData.datos_adicionales.nombre,\n  correo: \"xdiazc4@upao.edu.pe\",\n  id: parsedData.datos_adicionales.id,\n  nota: parsedData.datos_adicionales.nota,\n  \n  // Información de la evaluación\n  resumen_general: parsedData.resumen_general,\n  mensaje_formal: parsedData.mensaje_formal,\n  \n  // Arrays de recomendaciones y criterios\n  recomendaciones: parsedData.recomendaciones_para_tesista,\n  criterios_a_reforzar: parsedData.criterios_a_reforzar,\n  \n  // Conteos útiles\n  total_recomendaciones: parsedData.recomendaciones_para_tesista.length,\n  \n  // Estado de finalización\n  finishReason: inputData.finishReason\n};\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        16
+      ],
+      "id": "add0e73b-ebcc-4c0c-8ec2-b6de96b360a6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I",
+          "mode": "list",
+          "cachedResultName": "REGISTRO DE NOTAS PROYECTO",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID', ``, 'string') }}",
+            "NOTA": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('NOTA', ``, 'string') }}",
+            "CORREO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CORREO', ``, 'string') }}",
+            "ESTADO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ESTADO', ``, 'string') }}",
+            "NOMBRES_-APELLIDOS": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('NOMBRES_-APELLIDOS', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOTA",
+              "displayName": "NOTA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CORREO",
+              "displayName": "CORREO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ESTADO",
+              "displayName": "ESTADO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOMBRES_-APELLIDOS",
+              "displayName": "NOMBRES_-APELLIDOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1296,
+        144
+      ],
+      "id": "eaa82397-5c66-4c65-b96f-d6391bd62c28",
+      "name": "Append or update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZ9Cw7Rog7DSdGp6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Example: convert the incoming query to uppercase and return it\nreturn 'https://drive.google.com/drive/u/1/folders/1A-unJQvUxWBwhSrYySPnRIjgeaxU4Rj9'"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        336
+      ],
+      "id": "d556d107-20e4-4e77-a225-4bc152850c24",
+      "name": "Code Tool"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "99034b37-943e-417c-a5bc-28326a2695ae",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620e842517690ebc25e557c906f28e9d71473f958a697186ca1b88d7fa817865"
+  },
+  "id": "ANzBIuWpEiVacDCN",
+  "tags": []
+}

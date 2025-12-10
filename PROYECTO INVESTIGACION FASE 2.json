@@ -1,0 +1,421 @@
+{
+  "name": "PROYECTO INVESTIGACION FASE 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proyectofase2",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        16
+      ],
+      "id": "08a02ce3-24ff-4256-80d1-aa4839d9f6f7",
+      "name": "Webhook",
+      "webhookId": "387758d7-9ec5-446e-bc85-32ef395e6c40"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "=Analiza bien el documento, \nANALIZA ESTRICTAMENTE el documento de tesis adjunto. Tu rol es actuar como un revisor académico CRÍTICO, aplicando una lógica de CUMPLIMIENTO OBLIGATORIO para cada punto. Si UN SOLO requisito falla, DEBES rechazar.\n\n**CRITERIOS OBLIGATORIOS (TODOS DEBEN CUMPLIRSE A CABALIDAD):**\nEntiendo. Te daré una lista jerárquica con solo los títulos y subtítulos principales (los \"puntos\") de la estructura del proyecto, sin las descripciones internas.\n\n📌 Estructura del Proyecto de Investigacion\nI. Generalidades\n\nTítulo\n\nEquipo investigador\n\nTipo de Investigación\n\nLínea de Investigación\n\nUnidad Académica\n\nInstitución y localidad donde se desarrollará el proyecto\n\nDuración del proyecto\n\nHoras semanales dedicadas al proyecto\n\nII. Plan de Investigación\n\nPlanteamiento del Estudio\n\nDescripción y delimitación del Problema\n\nFormulación de problema\n\nProblema central del estudio\n\nObjetivos de la Investigación\n\nObjetivo General\n\nObjetivos Específicos\n\nImportancia del estudio\n\nJustificación del estudio\n\nLimitaciones del estudio\n\nMarco Teórico\n\nInvestigaciones antecedentes relacionadas con el tema\n\nBase teórica - científica\n\nDefinición de términos básicos\n\nHipótesis y Variables\n\nHipótesis\n\nHipótesis General\n\nVariables\n\nMatriz de Consistencia\n\nReferencia Bibliográfica\n\nAnexos\n**FORMATO REQUERIDO:**\n```json\n{\n\"aprobado\": [true/false]\n}\nDel documento que analices tienes quedarme los datos del tesista , el asesor y el titulo del proyecto \nTambien agregame al json este dato {{ $binary.file.fileName }} \n",
+        "inputType": "binary",
+        "binaryPropertyName": "file",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        560,
+        80
+      ],
+      "id": "8da7de18-1af4-4e3e-bf83-4a77b874f28e",
+      "name": "Analyze document",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItem = $input.item;\n\n// Función para buscar recursivamente la cadena con el marcador '```json'\nfunction findJsonString(obj) {\n    // Si el valor actual es una cadena, la verificamos.\n    if (typeof obj === 'string') {\n        if (obj.includes('```json')) {\n            return obj;\n        }\n    }\n    \n    // Si el valor actual es un objeto (no nulo) o un array, iteramos sus propiedades.\n    if (typeof obj === 'object' && obj !== null) {\n        // Usamos for...in para iterar tanto objetos como arrays\n        for (const key in obj) {\n            // Protección: aseguramos que la propiedad pertenece al objeto\n            if (Object.prototype.hasOwnProperty.call(obj, key)) {\n                const found = findJsonString(obj[key]);\n                if (found) {\n                    return found; // Devolvemos la cadena tan pronto como se encuentra\n                }\n            }\n        }\n    }\n    return null; // No se encontró en este objeto/rama\n}\n\n// 1. Buscar la cadena con el bloque de código JSON dentro del item de entrada\nlet jsonStringWithCodeBlock = findJsonString(inputItem);\n\n// 2. Si no se encuentra, devolver un error\nif (!jsonStringWithCodeBlock) {\n    console.error(\"No se encontró la cadena con el patrón '```json' en el item de entrada.\");\n    return [{\n        json: {\n            error: true,\n            message: \"No se encontró el bloque de código JSON anidado (`json\\\\n...\\\\n```) en ninguna parte del item.\"\n        }\n    }];\n}\n\n// 3. Usar RegEx para aislar solo el JSON puro\nconst match = jsonStringWithCodeBlock.match(/```json\\n([\\s\\S]*?)\\n```/);\n\nif (match && match[1]) {\n    const jsonPureData = match[1];\n\n    try {\n        // 4. Parsear el string JSON a un objeto JavaScript\n        const parsedData = JSON.parse(jsonPureData);\n\n        // 5. Devolver el objeto de datos desencapsulado\n        return [{\n            json: parsedData\n        }];\n\n    } catch (e) {\n        console.error(\"Error al parsear el JSON extraído:\", e.message);\n        return [{\n            json: {\n                error: true,\n                message: \"Error de sintaxis JSON en el contenido extraído: \" + e.message\n            }\n        }];\n    }\n} else {\n    console.error(\"El texto encontrado contenía '```json', pero el patrón Regex no pudo extraer el JSON.\");\n    return [{\n        json: {\n            error: true,\n            message: \"El patrón Regex falló al extraer el JSON del string encontrado.\"\n        }\n    }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        112
+      ],
+      "id": "a133b90e-67a9-483a-a6cb-25403a1829c6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04ba579b-5f6b-48b0-aea2-1db332e235fa",
+              "leftValue": "={{ $json.aprobado }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        112
+      ],
+      "id": "da347613-01b3-4ed1-b9e7-7c607436d0ae",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "file",
+        "name": "={{ $binary.file.fileName}}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1A-unJQvUxWBwhSrYySPnRIjgeaxU4Rj9",
+          "mode": "list",
+          "cachedResultName": "TALLER",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1A-unJQvUxWBwhSrYySPnRIjgeaxU4Rj9"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        560,
+        -112
+      ],
+      "id": "de0e0c1b-a6a6-4e73-b73f-182d09ceb913",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1504,
+        224
+      ],
+      "id": "aeea0efc-cab1-4f92-968d-eb09ffd7bf59",
+      "name": "Delete a file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "='1A-unJQvUxWBwhSrYySPnRIjgeaxU4Rj9' in parents and name contains '{{ $json.archivo }}'",
+        "filter": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1280,
+        208
+      ],
+      "id": "edbf6687-68ba-4fef-bd96-e827b9f81ca3",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "HdaN5VrIak0ocRqB",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=OBJETIVO: Automatizar la notificación al asesor sobre la subida de un informe de tesis.\n\n**RECOPILAR DATOS (INPUT):** Captura el nombre del asesor ({{ $json.asesor }}), el nombre del tesista ({{ $json.tesista }}), y los datos del informe $json.titulo_proyecto }}.\n\n **OBTENER CORREO Y URL (CODE TOOL):** Invoca la **CODE TOOL** usando el valor '{{ $json.asesor }}' como clave de búsqueda. La **Code Tool debe devolver el {CorreoValidadoAsesor} y la {URLValidadaCarpeta}** correspondientes en formato de cadena JSON.\n\n**VALIDAR:** Analiza la respuesta de la CODE TOOL. Si el campo {CorreoValidadoAsesor} es inválido o nulo, detén el proceso y reporta un error de contacto.\n\n **ENVIAR CORREO (GMAIL TOOL):** Si el correo es válido, invoca la **GMAIL TOOL** para enviar el mensaje:\n    * **Destinatario:** `{CorreoValidadoAsesor}` (El correo obtenido en el paso 2).\n    * **Asunto:** Notificación: Informe de Tesis de {{ $json.tesista }}Subido a Carpeta Compartida.\n    * **Cuerpo:** Redacta un mensaje profesional que incluya el saludo al asesor ({{ $json.asesor }}), la notificación del tesista ({{ $json.tesista }}), los datos del estudiante y el enlace `{URLValidadaCarpeta}`.\n Tambien mandar un correo un al tesista estos son su nombre {{ $json.tesista }}  diciendo que se registro su avance de tesis al correo de xime.diazcastillo@gmail.com\nno te olvides de enviar el correo por la herramienta de gmail, tienes que utilizar la herramienta de google gmail\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        -176
+      ],
+      "id": "ccad8332-8619-4550-ac26-3d89e3c4499e",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        48
+      ],
+      "id": "9801f998-5fa3-4313-a054-f310ab47dcf6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        48
+      ],
+      "id": "6ab012bc-a4d9-4a51-b6c7-4ef3affef1d3",
+      "name": "Send a message in Gmail",
+      "webhookId": "ecf19f27-2754-4dde-aa31-d03f8209c605",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Erm7aeW8dHDx5bwG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1616,
+        -192
+      ],
+      "id": "5ffbb3e8-393d-4795-a9dd-eb95a8179d9b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 500
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1712,
+        224
+      ],
+      "id": "5b14828a-4a2d-44c2-a583-bca0875b3fa0",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return    \" nombre: Urrelo Huiman, Luis Vladimir,  correo: xime.diazcastillo@gmail.com, nombre_carpeta: https://drive.google.com/drive/folders/1GBZkAVeAFHtI8MiB5dWQd945Z3-VETfU?usp=sharing\""
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        -16
+      ],
+      "id": "f8bc6a40-67ba-48cc-924a-bf7750361318",
+      "name": "Code Tool"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze document": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        []
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Delete a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete a file": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c5686c1e-fcf6-4a9f-99c1-02c1127d3c89",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620e842517690ebc25e557c906f28e9d71473f958a697186ca1b88d7fa817865"
+  },
+  "id": "EaOMcd5aNGPZ8Q4Q",
+  "tags": []
+}

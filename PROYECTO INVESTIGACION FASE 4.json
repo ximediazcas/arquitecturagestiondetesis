@@ -1,0 +1,434 @@
+{
+  "name": "PROYECTO INVESTIGACION FASE 4",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "proyecto4",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        16
+      ],
+      "id": "872d10e0-ddcc-4c00-bd72-a48060a218be",
+      "name": "Webhook",
+      "webhookId": "b486586f-d47e-4b25-a13a-4ad9af7e1755"
+    },
+    {
+      "parameters": {
+        "promptType": "=define",
+        "text": "=Tienes que gestionar una solicitud de evaluación de un proyecto de investigación basándote en el valor de {{ $json.aprobado }}.\n\n**DATOS DE ENTRADA (A mapear):**\n* ID: {{ $json.id }}\n* NOMBRE Y APELLIDOS: {{ $json.nombre }}\n* CORREO: {{ $json.email }}\n* NOTA: {{ $json.puntaje }}\n* ESTADO INICIAL: 'no aprobado'\n\n**LÓGICA CONDICIONAL:**\n\n1.  **SI {{ $json.aprobado }} es TRUE:**\n    * **Paso 1 (Registro Fase 4):** Usar la herramienta 'Append or update row in sheet in Google Sheets' (REGISTRO DE NOTAS PROYECTO) para **actualizar** el estado a 'Aprobado'. Buscar por ID.\n    * **Paso 2 (Registro Fase 5):** Usar la herramienta 'Append or update row in sheet in Google Sheets1' (Registro de notas para validacion de proyecto) para **registrar la fila** con los datos de entrada, usando 'No Valido' como estado.\n    * **Paso 3 (Notificación):** Usar la herramienta 'Send a message in Gmail' para enviar un correo a 'xime.diazcastillo@gmail.com'. El mensaje debe contener el **resumen de la aprobación** y una **descripción clara de la Fase 5 (Validación del Proyecto)**.\n\n2.  **SI {{ $json.aprobado }} es FALSE:**\n    * **Paso 1 (Registro Fase 4):** Usar la herramienta 'Append or update row in sheet in Google Sheets' (REGISTRO DE NOTAS PROYECTO) para **actualizar** el estado a 'No Aprobado'. Buscar por ID.\n    * **Paso 2 (Registro Fase 5):** **NO** se debe usar la herramienta 'Append or update row in sheet in Google Sheets1' ni la herramienta 'Get row(s) in sheet in Google Sheets'. **NO REGISTRAR** en la hoja de la Fase 5.\n    * **Paso 3 (Notificación):** Usar la herramienta 'Send a message in Gmail' para enviar un correo a 'xime.diazcastillo@gmail.com' con un mensaje indicando que la tesis **no fue aprobada** y explicando las razones para la no-validación del proyecto (Fase 5).\n\n---\n\n### **Puntos Clave de la Mejora**\n\n* **Claridad Condicional:** La lógica se separa claramente en dos bloques (**SI TRUE** y **SI FALSE**), lo que le permite al AI Agent tomar una decisión binaria explícita.\n* **Mapeo de Herramientas:** Se hace una referencia directa a las dos herramientas de Google Sheets (identificadas por los nombres que les diste, Fase 4 y Fase 5) para evitar confusiones.\n* **Instrucciones de Gmail:** Se le indica al agente qué tipo de mensaje debe enviar en **ambos** escenarios (aprobado y no aprobado).\n* **Eliminación de Nodos Innecesarios:** En el caso de `false`, se especifica explícitamente que **NO** debe usar la herramienta de registro de Fase 5, optimizando la ejecución pero ese registro de la fase 5 siempre el estado debe ser no valido.\n\n* **El nodo \"Get row(s) in sheet in Google Sheets\"** (que está presente en el diagrama, pero no en tu lógica) se eliminó de la instrucción ya que tu lógica solo requiere `appendOrUpdate`. Si necesitas leer datos antes de actualizar, debes especificar *qué* datos debe obtener. (Lo he ignorado ya que no se usa en la lógica que describes).",
+        "options": {
+          "systemMessage": "=Asegurate de mandar el correo y pasa por el nodo de gmail"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        832,
+        -48
+      ],
+      "id": "a63ac662-f5b9-4587-967d-53151f68a488",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        816,
+        128
+      ],
+      "id": "dbc34edd-eaa0-45df-91c8-17ca925e581d",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "qNlmwSrI2yAqEQqX",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        192
+      ],
+      "id": "3abdc2a1-14d4-4587-b081-a2653028d55c",
+      "name": "Send a message in Gmail",
+      "webhookId": "d78be417-f9e4-4fa6-9872-6d2c6a8cd86d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Erm7aeW8dHDx5bwG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I",
+          "mode": "list",
+          "cachedResultName": "REGISTRO DE NOTAS PROYECTO",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID', ``, 'string') }}",
+            "ESTADO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ESTADO', ``, 'string') }}",
+            "NOMBRES_-APELLIDOS": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('NOMBRES_-APELLIDOS', ``, 'string') }}",
+            "NOTA": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('NOTA', ``, 'string') }}",
+            "CORREO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CORREO', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOTA",
+              "displayName": "NOTA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CORREO",
+              "displayName": "CORREO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ESTADO",
+              "displayName": "ESTADO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOMBRES_-APELLIDOS",
+              "displayName": "NOMBRES_-APELLIDOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1264,
+        192
+      ],
+      "id": "44b1b961-20dd-454f-858c-778a61d2914a",
+      "name": "Append or update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZ9Cw7Rog7DSdGp6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// El input es un array de objetos, donde cada objeto contiene la información de la solicitud.\n// En un webhook típico, solo habrá un elemento.\nconst inputItem = $input.first().json;\n\n// Extraemos el contenido del 'body' de la solicitud.\n// Esto es lo que tú llamas \"desencapsular\".\nconst requestBody = inputItem.body;\nrequestBody.email = \"xdiazc4@upao.edu.pe\";\n\n// El Function Node debe devolver un array de objetos.\n// Creamos un nuevo objeto de salida usando directamente los datos del body.\n// Esto hace que todos los campos como 'aprobado', 'studentId', etc.,\n// se conviertan en propiedades de los ítems de salida de n8n.\nreturn [{\n    json: requestBody\n}];\n\n/*\nSi quisieras que el código extrajera la data\ny la colocara directamente en el nivel raíz del ítem,\nlo harías así:\n\nreturn [{\n    json: {\n        ...requestBody\n    }\n}];\n\n// La opción con 'json: requestBody' es más común y clara,\n// haciendo que tu siguiente nodo acceda a la data en `{{ $json.aprobado }}`.\n*/"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "6c7956ca-8885-4af3-91b9-f576af6277f9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I",
+          "mode": "list",
+          "cachedResultName": "REGISTRO DE NOTAS PROYECTO",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U-QSWEupBXv8a9JmWePHaSwvvJAcjTGi7cSwlayPx5I/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1360,
+        144
+      ],
+      "id": "73e36255-70c3-4f1a-af41-554ba288d827",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZ9Cw7Rog7DSdGp6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY",
+          "mode": "list",
+          "cachedResultName": "Registro de notas para validacion de proyecto",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ezczOTtTLum_3HAaPgw9f_LPKEZKLx8ovdFy5sWVQxY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID', ``, 'string') }}",
+            "CORREO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CORREO', ``, 'string') }}",
+            "ESTADO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ESTADO', ``, 'string') }}",
+            "NOMBRES_-APELLIDOS": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('NOMBRES_-APELLIDOS', ``, 'string') }}",
+            "NOTA": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('NOTA', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOTA",
+              "displayName": "NOTA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CORREO",
+              "displayName": "CORREO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ESTADO",
+              "displayName": "ESTADO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOMBRES_-APELLIDOS",
+              "displayName": "NOMBRES_-APELLIDOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1152,
+        208
+      ],
+      "id": "6feb3be9-2c51-4d8e-bf11-d9db9452137b",
+      "name": "Append or update row in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZ9Cw7Rog7DSdGp6",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e8f7f116-8824-42b5-a5d6-e00dfb93f3d0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "620e842517690ebc25e557c906f28e9d71473f958a697186ca1b88d7fa817865"
+  },
+  "id": "8m8ItyKYsTHceRrd",
+  "tags": []
+}
